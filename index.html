@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Semanada</title>
+<style>
+/* ===== RESET E BASE ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, sans-serif; background: #f5f7fa; color: #1a1a1a; }
+
+/* ===== CONTAINER PRINCIPAL ===== */
+#app {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 16px;
+  min-height: 100vh;
+}
+
+/* ===== HEADER ===== */
+.header {
+  text-align: center;
+  padding: 20px 0 16px;
+  border-bottom: 1px solid #e5e7eb;
+  margin-bottom: 20px;
+}
+.header-label {
+  color: #5BB8D4;
+  font-size: 11px;
+  letter-spacing: 2px;
+  font-weight: 600;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.header-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1B3A6B;
+  margin-bottom: 4px;
+}
+.header-subtitle {
+  font-size: 14px;
+  color: #6b7280;
+}
+
+/* ===== BARRA DE PROGRESSO ===== */
+.progress-bar {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.progress-dot {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: #e5e7eb;
+  transition: background 0.3s;
+}
+.progress-dot.active { background: #1B3A6B; }
+
+.step-label {
+  font-size: 12px;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 20px;
+}
+
+/* ===== PERGUNTA ===== */
+.question { font-size: 17px; font-weight: 700; color: #1B3A6B; margin-bottom: 6px; }
+.question-sub { font-size: 13px; color: #6b7280; margin-bottom: 16px; }
+
+/* ===== CARDS DE OPÇÃO ===== */
+.options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 24px; }
+
+.option-card {
+  border: 1.5px solid #d1d5db;
+  border-radius: 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: border-color 0.2s, background 0.2s;
+  background: #fff;
+  user-select: none;
+}
+.option-card:hover { border-color: #5BB8D4; }
+.option-card.selected { border-color: #1B3A6B; background: #e6f3f8; }
+
+.option-icon { font-size: 22px; flex-shrink: 0; }
+.option-text { flex: 1; }
+.option-title { font-size: 15px; font-weight: 600; color: #1a1a1a; }
+.option-subtitle { font-size: 12px; color: #6b7280; margin-top: 2px; }
+
+/* Opção sem ícone (renda) */
+.option-card.no-icon { padding: 14px 16px; }
+.option-card.no-icon .option-title { font-size: 14px; }
+
+/* Check para multi-seleção */
+.check-circle {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  border: 2px solid #d1d5db;
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  margin-left: auto;
+  transition: all 0.2s;
+}
+.option-card.selected .check-circle {
+  background: #F5C518;
+  border-color: #F5C518;
+}
+.check-circle svg { display: none; }
+.option-card.selected .check-circle svg { display: block; }
+
+/* ===== BOTÕES DE NAVEGAÇÃO ===== */
+.nav-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+.btn {
+  border: none;
+  border-radius: 8px;
+  padding: 12px 20px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.btn-back {
+  background: #f3f4f6;
+  color: #374151;
+  flex-shrink: 0;
+  display: none;
+}
+.btn-continue {
+  background: #1B3A6B;
+  color: #fff;
+  flex: 1;
+  opacity: 0.4;
+  pointer-events: none;
+}
+.btn-continue.enabled {
+  opacity: 1;
+  pointer-events: all;
+}
+.btn-continue.enabled:hover { opacity: 0.9; }
+
+/* ===== TELA DE RESULTADO ===== */
+#result { display: none; }
+
+.result-header {
+  background: #fff;
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 12px;
+  border: 1px solid #e5e7eb;
+}
+.result-label {
+  font-size: 11px;
+  color: #5BB8D4;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.result-type { font-size: 13px; color: #6b7280; margin-bottom: 6px; }
+.result-title { font-size: 24px; font-weight: 800; color: #1B3A6B; margin-bottom: 10px; }
+
+.badge {
+  display: inline-block;
+  background: #e6f3f8;
+  color: #1B3A6B;
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.badge-highlight { background: #1B3A6B; color: #fff; }
+
+.result-divider { border: none; border-top: 1px solid #e5e7eb; margin: 14px 0; }
+
+.result-value-label { font-size: 13px; color: #6b7280; margin-bottom: 4px; }
+.result-value {
+  font-size: 40px;
+  font-weight: 800;
+  color: #1B3A6B;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.result-monthly { font-size: 14px; color: #6b7280; margin-bottom: 12px; }
+
+.objectives-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.obj-tag {
+  background: #e6f3f8;
+  color: #1B3A6B;
+  border-radius: 20px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* ===== CARDS DE RESULTADO ===== */
+.result-card {
+  background: #fff;
+  border-radius: 10px;
+  padding: 18px;
+  margin-bottom: 12px;
+  border: 1px solid #e5e7eb;
+}
+.result-card-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1B3A6B;
+  margin-bottom: 10px;
+}
+.result-card p { font-size: 14px; color: #374151; line-height: 1.6; }
+
+/* Box de info (valor sugerido) */
+.info-box {
+  background: #f9fafb;
+  border-radius: 8px;
+  padding: 14px;
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+  border: 1px solid #e5e7eb;
+}
+.info-icon { font-size: 18px; flex-shrink: 0; }
+.info-text { font-size: 13px; color: #374151; line-height: 1.6; }
+.info-text strong { color: #1a1a1a; }
+
+/* Box destaque azul (lâmpada) */
+.highlight-box {
+  background: #e6f3f8;
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 12px;
+  display: flex;
+  gap: 8px;
+}
+.highlight-icon { font-size: 16px; flex-shrink: 0; }
+.highlight-text { font-size: 13px; color: #1B3A6B; line-height: 1.5; }
+
+/* Tags de momentos */
+.moment-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.moment-tag {
+  background: #e6f3f8;
+  color: #1B3A6B;
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Lista de dicas */
+.tips-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.tips-list li { display: flex; gap: 10px; font-size: 14px; color: #374151; line-height: 1.5; }
+.tip-num {
+  background: #1B3A6B;
+  color: #fff;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* ===== DISTRIBUIÇÃO ===== */
+.dist-card {
+  background: #f9fafb;
+  border-radius: 10px;
+  padding: 18px;
+  margin-bottom: 12px;
+  border: 1px solid #e5e7eb;
+}
+.dist-title { font-size: 14px; font-weight: 700; color: #1B3A6B; margin-bottom: 14px; }
+.dist-cols { display: flex; gap: 10px; margin-bottom: 14px; }
+.dist-col { flex: 1; text-align: center; }
+.dist-col-label { font-size: 11px; color: #6b7280; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+.dist-col-pct { font-size: 16px; font-weight: 700; color: #1B3A6B; }
+.dist-col-val { font-size: 13px; color: #374151; margin-top: 2px; }
+.dist-bar-container { background: #e5e7eb; border-radius: 4px; height: 8px; overflow: hidden; }
+.dist-bar { display: flex; height: 100%; }
+.dist-bar-spend { background: #5BB8D4; }
+.dist-bar-save { background: #1B3A6B; }
+.dist-bar-give { background: #F5C518; }
+.dist-bar-spend, .dist-bar-save, .dist-bar-give { width: 0; transition: width 0.9s ease; }
+
+/* ===== ALERTA DOURADO ===== */
+.alert-gold {
+  border-left: 4px solid #F5C518;
+  background: #fffbeb;
+  border-radius: 0 8px 8px 0;
+  padding: 12px 14px;
+  margin-top: 14px;
+  font-size: 13px;
+  color: #374151;
+  line-height: 1.6;
+}
+.alert-gold strong { color: #B89A00; display: block; margin-bottom: 4px; }
+
+/* ===== ALERTA VERMELHO ===== */
+.alert-red {
+  border-left: 4px solid #e24b4a;
+  background: #fff5f5;
+  border-radius: 0 8px 8px 0;
+  padding: 12px 14px;
+  margin-top: 14px;
+  font-size: 13px;
+  color: #374151;
+  line-height: 1.6;
+}
+.alert-red strong { color: #e24b4a; display: block; margin-bottom: 4px; }
+
+/* ===== BOX AZUL ===== */
+.box-blue {
+  background: #e6f3f8;
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: #1B3A6B;
+  line-height: 1.6;
+}
+
+/* ===== CARDS DE INVESTIMENTO ===== */
+.invest-card {
+  background: #fff;
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 10px;
+  border: 1px solid #e5e7eb;
+}
+.invest-card.featured { border-color: #5BB8D4; }
+.invest-badge {
+  display: inline-block;
+  background: #f3f4f6;
+  color: #374151;
+  border-radius: 20px;
+  padding: 2px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.invest-badge.featured { background: #e6f3f8; color: #1B3A6B; }
+.invest-title { font-size: 15px; font-weight: 700; color: #1B3A6B; margin-bottom: 6px; }
+.invest-desc { font-size: 13px; color: #374151; line-height: 1.6; }
+
+/* Card armadilhas */
+.trap-card {
+  background: #fff;
+  border-radius: 10px;
+  padding: 18px;
+  margin-bottom: 12px;
+  border: 1.5px solid #e24b4a;
+}
+.trap-title { font-size: 15px; font-weight: 700; color: #e24b4a; margin-bottom: 6px; }
+.trap-intro { font-size: 13px; color: #374151; margin-bottom: 14px; }
+.trap-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.trap-list li { display: flex; gap: 10px; font-size: 13px; color: #374151; line-height: 1.6; }
+.trap-icon { color: #e24b4a; flex-shrink: 0; font-size: 15px; margin-top: 1px; }
+
+/* ===== DICA FINAL ===== */
+.tip-card {
+  background: #e6f3f8;
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: #1B3A6B;
+  line-height: 1.6;
+  font-style: italic;
+  border-left: 4px solid #5BB8D4;
+}
+
+/* ===== CTA ===== */
+@keyframes cta-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.02); }
+}
+.cta-block {
+  background: #1B3A6B;
+  border-radius: 12px;
+  padding: 28px 24px 26px;
+  text-align: center;
+  margin-top: 28px;
+  margin-bottom: 16px;
+  border-top: 6px solid #F5C518;
+  outline: 3px solid #F5C518;
+  outline-offset: 3px;
+}
+.cta-label {
+  display: inline-block;
+  background: #F5C518;
+  color: #1B3A6B;
+  border-radius: 20px;
+  padding: 3px 12px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.cta-heading { font-size: 19px; font-weight: 800; color: #fff; margin-bottom: 10px; line-height: 1.3; }
+.cta-sub { font-size: 14px; color: #93c5fd; line-height: 1.7; margin-bottom: 22px; }
+.cta-sub strong { color: #fff; }
+.btn-cta {
+  display: block;
+  background: #F5C518;
+  color: #1B3A6B;
+  border-radius: 8px;
+  padding: 17px 24px;
+  font-size: 17px;
+  font-weight: 800;
+  text-decoration: none;
+  animation: cta-pulse 2.4s ease-in-out infinite;
+}
+.btn-cta:hover { animation: none; opacity: 0.9; }
+
+.btn-recalculate {
+  display: block;
+  width: 100%;
+  background: transparent;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 14px;
+  color: #6b7280;
+  cursor: pointer;
+  margin-bottom: 24px;
+  transition: background 0.2s;
+}
+.btn-recalculate:hover { background: #f3f4f6; }
+
+/* ===== FORMULÁRIO DE LEAD ===== */
+.form-group { margin-bottom: 20px; }
+.form-label { display: block; font-size: 14px; font-weight: 600; color: #1B3A6B; margin-bottom: 8px; }
+.form-optional { font-weight: 400; color: #9ca3af; font-size: 12px; }
+.form-input {
+  width: 100%;
+  border: 1.5px solid #d1d5db;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 15px;
+  font-family: inherit;
+  color: #1a1a1a;
+  outline: none;
+  transition: border-color 0.2s;
+  background: #fff;
+}
+.form-input:focus { border-color: #1B3A6B; }
+.form-input.valid  { border-color: #22c55e; }
+.form-input.error  { border-color: #e24b4a; }
+.form-error { display: none; font-size: 12px; color: #e24b4a; margin-top: 5px; }
+.form-error.visible { display: block; }
+
+.num-children-options { display: flex; gap: 8px; }
+.num-btn {
+  flex: 1;
+  border: 1.5px solid #d1d5db;
+  border-radius: 8px;
+  padding: 11px 6px;
+  font-size: 15px;
+  font-weight: 600;
+  background: #fff;
+  color: #374151;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+.num-btn:hover { border-color: #5BB8D4; }
+.num-btn.selected { border-color: #1B3A6B; background: #e6f3f8; color: #1B3A6B; }
+
+.age-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.age-tag-btn {
+  border: 1.5px solid #d1d5db;
+  border-radius: 20px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  background: #fff;
+  color: #374151;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+.age-tag-btn:hover { border-color: #5BB8D4; }
+.age-tag-btn.selected { border-color: #1B3A6B; background: #e6f3f8; color: #1B3A6B; }
+
+/* ===== RESPONSIVO ===== */
+@media (max-width: 480px) {
+  #app { padding: 12px; }
+  .result-value { font-size: 34px; }
+  .dist-cols { gap: 6px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- WIZARD -->
+  <div id="wizard">
+    <!-- Header -->
+    <div class="header">
+      <div class="header-label">Semanário</div>
+      <div class="header-title">Calculadora de Semanada</div>
+      <div class="header-subtitle">Descubra o valor ideal para o seu filho</div>
+    </div>
+
+    <!-- Progresso -->
+    <div class="progress-bar">
+      <div class="progress-dot active" id="dot-1"></div>
+      <div class="progress-dot" id="dot-2"></div>
+      <div class="progress-dot" id="dot-3"></div>
+      <div class="progress-dot" id="dot-4"></div>
+    </div>
+    <div class="step-label" id="step-label">PASSO 1 DE 4</div>
+
+    <!-- ===== PASSO 1: IDADE ===== -->
+    <div id="step-1">
+      <div class="question">Qual a idade do seu filho?</div>
+      <div class="options" id="opts-age">
+        <div class="option-card" data-value="4-6">
+          <div class="option-icon">🌱</div>
+          <div class="option-text">
+            <div class="option-title">4–6 anos</div>
+            <div class="option-subtitle">Mesada simbólica — primeiras experiências</div>
+          </div>
+        </div>
+        <div class="option-card" data-value="7-9">
+          <div class="option-icon">📚</div>
+          <div class="option-text">
+            <div class="option-title">7–9 anos</div>
+            <div class="option-subtitle">Início da mesada educativa</div>
+          </div>
+        </div>
+        <div class="option-card" data-value="10-12">
+          <div class="option-icon">🎯</div>
+          <div class="option-text">
+            <div class="option-title">10–12 anos</div>
+            <div class="option-subtitle">Mesada educativa — metas e poupança</div>
+          </div>
+        </div>
+        <div class="option-card" data-value="13-15">
+          <div class="option-icon">🚀</div>
+          <div class="option-text">
+            <div class="option-title">13–15 anos</div>
+            <div class="option-subtitle">Mesada educativa — autonomia crescente</div>
+          </div>
+        </div>
+        <div class="option-card" data-value="16+">
+          <div class="option-icon">💼</div>
+          <div class="option-text">
+            <div class="option-title">16+ anos</div>
+            <div class="option-subtitle">Mesada educativa — responsabilidade real</div>
+          </div>
+        </div>
+      </div>
+      <div class="nav-buttons">
+        <button class="btn btn-back" id="back-1">Voltar</button>
+        <button class="btn btn-continue" id="next-1">Continuar</button>
+      </div>
+    </div>
+
+    <!-- ===== PASSO 2: RENDA ===== -->
+    <div id="step-2" style="display:none">
+      <div class="question">Qual a faixa de renda da família?</div>
+      <div class="question-sub">Só você vê isso. Usamos para sugerir um valor proporcional.</div>
+      <div class="options" id="opts-income">
+        <div class="option-card no-icon" data-value="1">
+          <div class="option-text"><div class="option-title">Até R$ 3.000 / mês</div></div>
+        </div>
+        <div class="option-card no-icon" data-value="2">
+          <div class="option-text"><div class="option-title">R$ 3.000 – R$ 6.000 / mês</div></div>
+        </div>
+        <div class="option-card no-icon" data-value="3">
+          <div class="option-text"><div class="option-title">R$ 6.000 – R$ 10.000 / mês</div></div>
+        </div>
+        <div class="option-card no-icon" data-value="4">
+          <div class="option-text"><div class="option-title">Acima de R$ 10.000 / mês</div></div>
+        </div>
+      </div>
+      <div class="nav-buttons">
+        <button class="btn btn-back" id="back-2" style="display:flex">Voltar</button>
+        <button class="btn btn-continue" id="next-2">Continuar</button>
+      </div>
+    </div>
+
+    <!-- ===== PASSO 3: FREQUÊNCIA ===== -->
+    <div id="step-3" style="display:none">
+      <div class="question">Seu filho sai de casa com que frequência?</div>
+      <div class="question-sub">Saídas influenciam quanto ele precisa ter disponível.</div>
+      <div class="options" id="opts-freq">
+        <div class="option-card" data-value="1">
+          <div class="option-icon">🏠</div>
+          <div class="option-text">
+            <div class="option-title">Raramente saímos</div>
+            <div class="option-subtitle">Fica mais em casa</div>
+          </div>
+        </div>
+        <div class="option-card" data-value="2">
+          <div class="option-icon">🌤</div>
+          <div class="option-text">
+            <div class="option-title">1x por semana</div>
+            <div class="option-subtitle">Fim de semana ou passeio único</div>
+          </div>
+        </div>
+        <div class="option-card" data-value="3">
+          <div class="option-icon">🎒</div>
+          <div class="option-text">
+            <div class="option-title">2–3x por semana</div>
+            <div class="option-subtitle">Escola, atividade, rolê com amigos</div>
+          </div>
+        </div>
+        <div class="option-card" data-value="4">
+          <div class="option-icon">🌍</div>
+          <div class="option-text">
+            <div class="option-title">Quase todo dia</div>
+            <div class="option-subtitle">Vida social bem ativa</div>
+          </div>
+        </div>
+      </div>
+      <div class="nav-buttons">
+        <button class="btn btn-back" id="back-3" style="display:flex">Voltar</button>
+        <button class="btn btn-continue" id="next-3">Continuar</button>
+      </div>
+    </div>
+
+    <!-- ===== PASSO 4: CAPTAÇÃO DE LEAD ===== -->
+    <div id="step-4" style="display:none">
+      <div class="question">Quase lá — onde enviamos o resultado?</div>
+      <div class="question-sub">Seu e-mail não será compartilhado com terceiros.</div>
+
+      <div class="form-group">
+        <label class="form-label" for="lead-email">E-mail</label>
+        <input type="email" id="lead-email" class="form-input" placeholder="seu@email.com" autocomplete="email">
+        <div class="form-error" id="email-error">Informe um e-mail válido para continuar.</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Quantos filhos você tem? <span class="form-optional">(opcional)</span></label>
+        <div class="num-children-options" id="opts-numchildren">
+          <button class="num-btn" data-value="1">1</button>
+          <button class="num-btn" data-value="2">2</button>
+          <button class="num-btn" data-value="3">3</button>
+          <button class="num-btn" data-value="4+">4+</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Faixas de idade dos seus filhos <span class="form-optional">(opcional)</span></label>
+        <div class="age-tags" id="opts-childages">
+          <button class="age-tag-btn" data-value="4-6">4–6 anos</button>
+          <button class="age-tag-btn" data-value="7-9">7–9 anos</button>
+          <button class="age-tag-btn" data-value="10-12">10–12 anos</button>
+          <button class="age-tag-btn" data-value="13-15">13–15 anos</button>
+          <button class="age-tag-btn" data-value="16+">16+ anos</button>
+        </div>
+      </div>
+
+      <div class="nav-buttons">
+        <button class="btn btn-back" id="back-4" style="display:flex">Voltar</button>
+        <button class="btn btn-continue" id="next-4">Ver resultado</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== RESULTADO ===== -->
+  <div id="result" style="display:none">
+
+    <!-- RESULTADO 4-6 ANOS -->
+    <div id="result-symbolic" style="display:none">
+      <div class="result-header">
+        <div class="result-label">Resultado</div>
+        <div class="result-type">Tipo de mesada recomendada</div>
+        <div class="result-title">Mesada Simbólica</div>
+        <span class="badge" id="symbolic-badge"></span>
+      </div>
+
+      <div class="result-card">
+        <div class="result-card-title">O que é a mesada simbólica</div>
+        <p>Para crianças de 4 a 6 anos, a mesada não é periódica — ela é esporádica e vivencial. O objetivo não é ensinar gestão financeira, mas introduzir a ideia de que dinheiro é um sistema de troca. Entregue o dinheiro na hora da experiência. Deixe ela segurar, contar e pagar. O processo é mais importante do que o valor.</p>
+      </div>
+
+      <div class="result-card">
+        <div class="result-card-title">Momentos ideais para usar</div>
+        <div class="moment-tags">
+          <span class="moment-tag">Sorvete</span>
+          <span class="moment-tag">Padaria</span>
+          <span class="moment-tag">Mercado</span>
+          <span class="moment-tag">Praia</span>
+          <span class="moment-tag">Doces</span>
+          <span class="moment-tag">Passeio</span>
+        </div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-card-title">Dicas para os pais</div>
+        <ul class="tips-list">
+          <li>
+            <span class="tip-num">1</span>
+            <span><strong>Use dinheiro físico</strong> — Moedas e cédulas reais criam uma associação concreta que o dinheiro digital ainda não consegue substituir nessa faixa de idade.</span>
+          </li>
+          <li>
+            <span class="tip-num">2</span>
+            <span><strong>Circulem pelo ambiente antes de escolher</strong> — Nessa idade, a criança tende a pegar a primeira coisa que vê. Passeiem juntos, olhem as opções e os preços. Esse momento ensina a comparar e a perceber que alguns itens custam mais do que o valor disponível.</span>
+          </li>
+          <li>
+            <span class="tip-num">3</span>
+            <span><strong>Não induza a escolha</strong> — Evite sugerir o que comprar ou demonstrar aprovação e desaprovação enquanto ela decide. Mesmo que a escolha pareça errada, ela é válida — errar com pouco dinheiro é uma das experiências mais formativas dessa fase.</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="result-card">
+        <div class="result-card-title">Sobre a doação nessa fase</div>
+        <p style="font-size:14px;color:#374151;line-height:1.6;margin-bottom:12px">
+          Para crianças de 4 a 6 anos, o conceito de doação começa antes do dinheiro. O hábito mais natural e acessível é o cuidado com os próprios pertences — brinquedos e roupas que, mantidos em bom estado, podem ir para outras crianças quando não forem mais usados.
+        </p>
+        <ul class="tips-list">
+          <li>
+            <span class="tip-num">1</span>
+            <span><strong>Cuide para poder doar</strong> — Ensine que guardar bem um brinquedo não é só organização: é garantir que ele ainda terá valor para outra criança. O cuidado ganha um propósito além da ordem.</span>
+          </li>
+          <li>
+            <span class="tip-num">2</span>
+            <span><strong>Envolva a criança na escolha do que doar</strong> — Ao invés de decidir por ela, pergunte: "Tem algum brinquedo que você já não usa e que outra criança poderia gostar?" A decisão voluntária tem muito mais impacto do que a imposição.</span>
+          </li>
+          <li>
+            <span class="tip-num">3</span>
+            <span><strong>Torne o ato visível</strong> — Sempre que possível, leve a criança para entregar pessoalmente. Ver o destino da doação — uma instituição, uma família, um vizinho — torna o gesto concreto e memorável.</span>
+          </li>
+        </ul>
+        <div class="highlight-box" style="margin-top:14px">
+          <span class="highlight-icon">💡</span>
+          <div class="highlight-text">A generosidade não começa com dinheiro — começa com o cuidado. Uma criança que aprende a preservar o que tem para um dia compartilhar está dando os primeiros passos de uma vida financeira e humana mais consciente.</div>
+        </div>
+      </div>
+
+      <!-- CTA -->
+      <div class="cta-block">
+        <div class="cta-label">Guia Completo</div>
+        <div class="cta-heading">Quer se preparar do jeito certo?</div>
+        <div class="cta-sub">O <strong>Guia da Mesada Inteligente</strong> cobre os conceitos essenciais, como se preparar antes de começar, os principais erros que os pais cometem — e como ajudar seu filho a organizar e planejar o próprio orçamento.</div>
+        <a href="https://paulorio.com.br/livro-digital-guia-da-mesada-inteligente/" target="_blank" rel="noopener" class="btn-cta">Quero o Guia da Mesada →</a>
+      </div>
+      <button class="btn-recalculate" onclick="recalculate()">↩ Recalcular</button>
+    </div>
+
+    <!-- RESULTADO 7+ ANOS -->
+    <div id="result-educative" style="display:none">
+      <div class="result-header">
+        <div class="result-label">Resultado</div>
+        <div class="result-type">Tipo de mesada recomendada</div>
+        <div class="result-title">Mesada Educativa</div>
+        <span class="badge badge-highlight" id="edu-stage-badge"></span>
+        <hr class="result-divider">
+        <div class="result-value-label">Valor semanal sugerido</div>
+        <div class="result-value">R$ <span id="animated-value">0</span></div>
+        <div class="result-monthly" id="monthly-equiv"></div>
+      </div>
+
+      <div class="info-box">
+        <span class="info-icon">ℹ️</span>
+        <div class="info-text">
+          Este é um valor sugerido. Cada família tem sua própria realidade, e cabe a vocês avaliar se o valor está adequado. O objetivo da mesada é que a criança aprenda a ordenar um orçamento, elaborar um planejamento e fazer escolhas. <strong>Se a mesada permitir que ele compre tudo o que quiser sem precisar planejar nada, o valor está alto e precisa ser revisto.</strong>
+        </div>
+      </div>
+
+      <div class="result-card" id="edu-what-card">
+        <div class="result-card-title">O que é a mesada educativa</div>
+        <p id="edu-what-text"></p>
+        <div class="highlight-box">
+          <span class="highlight-icon">💡</span>
+          <div class="highlight-text" id="edu-highlight-text"></div>
+        </div>
+      </div>
+
+      <div class="dist-card">
+        <div class="dist-title">Distribuição sugerida</div>
+        <div class="dist-cols">
+          <div class="dist-col">
+            <div class="dist-col-label">Gastar</div>
+            <div class="dist-col-pct">60%</div>
+            <div class="dist-col-val" id="dist-spend">R$ –</div>
+          </div>
+          <div class="dist-col">
+            <div class="dist-col-label">Poupar</div>
+            <div class="dist-col-pct">30%</div>
+            <div class="dist-col-val" id="dist-save">R$ –</div>
+          </div>
+          <div class="dist-col">
+            <div class="dist-col-label">Doar</div>
+            <div class="dist-col-pct">10%</div>
+            <div class="dist-col-val" id="dist-give">R$ –</div>
+          </div>
+        </div>
+        <div class="dist-bar-container">
+          <div class="dist-bar">
+            <div class="dist-bar-spend" id="bar-spend"></div>
+            <div class="dist-bar-save" id="bar-save"></div>
+            <div class="dist-bar-give" id="bar-give"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloco exclusivo 7-9 -->
+      <div id="block-7-9" style="display:none">
+        <div class="result-card">
+          <div class="result-card-title">Como definir o primeiro objetivo</div>
+          <ul class="tips-list">
+            <li>
+              <span class="tip-num">1</span>
+              <span id="goal-tip-1"></span>
+            </li>
+            <li>
+              <span class="tip-num">2</span>
+              <span><strong>O item escolhido sai da lista de presentes</strong> — Uma vez definido o objetivo, o item deixa de ser presente de pais, avós, tios ou parentes em qualquer ocasião. Se alguém presenteia antes da conquista, toda a experiência e o aprendizado se perdem.</span>
+            </li>
+          </ul>
+          <div class="alert-gold">
+            <strong>Comunique a família.</strong>
+            Avós e parentes precisam saber da regra com antecedência. A intenção deles é sempre boa — mas um presente "surpresa" pode desfazer semanas de esforço e ensinamento da criança.
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloco exclusivo 13-15 -->
+      <div id="block-13-15" style="display:none">
+
+        <!-- Reserva de emergência -->
+        <div class="result-card">
+          <div class="result-card-title">Reserva de emergência — o primeiro passo</div>
+          <p style="font-size:14px;color:#374151;line-height:1.6;margin-bottom:14px">
+            Antes de falar em investimento, existe um conceito mais fundamental: a reserva de emergência. É o dinheiro guardado especificamente para imprevistos — uma despesa inesperada, um momento de necessidade. Para adultos, a recomendação é guardar entre 3 e 6 meses de gastos. Para um adolescente, o objetivo é mais simples, mas igualmente formativo.
+          </p>
+          <p style="font-size:14px;color:#374151;line-height:1.6;margin-bottom:14px">
+            Com os 30% da semanada destinados à poupança — <strong>R$ <span id="er-save-weekly">–</span> por semana</strong> — seu filho pode construir uma pequena reserva pessoal. A meta sugerida: acumular o equivalente a 8 semanas de semanada, ou seja, <strong>R$ <span id="er-save-target">–</span></strong>.
+          </p>
+          <ul class="tips-list" style="margin-bottom:14px">
+            <li>
+              <span class="tip-num">1</span>
+              <span><strong>É separada dos objetivos de consumo</strong> — A reserva não é para comprar algo que deseja. É para o imprevisto. Guardar na mesma "conta" dos sonhos de consumo é o erro mais comum.</span>
+            </li>
+            <li>
+              <span class="tip-num">2</span>
+              <span><strong>Fica em aplicação com liquidez diária</strong> — O dinheiro precisa estar disponível quando precisar, sem prazo de resgate. O objetivo não é render muito — é estar pronto.</span>
+            </li>
+            <li>
+              <span class="tip-num">3</span>
+              <span><strong>Só depois de ter a reserva, começa o investimento</strong> — Investir sem reserva é construir em terreno instável. Qualquer imprevisto obriga o resgate no pior momento.</span>
+            </li>
+          </ul>
+          <div style="font-size:13px;font-weight:700;color:#1B3A6B;margin-bottom:10px">Onde guardar a reserva</div>
+          <div class="invest-card featured">
+            <div class="invest-badge featured">Primeira escolha</div>
+            <div class="invest-title">Tesouro Selic</div>
+            <div class="invest-desc">O mais indicado para reserva de emergência. Disponível para resgate todo dia útil, sem perda de rendimento. Rende de acordo com a taxa Selic — a taxa básica de juros do Brasil.</div>
+          </div>
+          <div class="invest-card">
+            <div class="invest-badge">Bancos e corretoras</div>
+            <div class="invest-title">CDB de liquidez diária</div>
+            <div class="invest-desc">Oferecido por bancos e corretoras digitais. Pode ser resgatado a qualquer momento. Verifique se rende pelo menos 100% do CDI — abaixo disso, o Tesouro Selic costuma ser mais vantajoso.</div>
+          </div>
+          <div class="highlight-box">
+            <span class="highlight-icon">💡</span>
+            <div class="highlight-text">A reserva de emergência ensina o adolescente a separar dinheiro por <em>função</em> — não apenas por quantidade. É um dos hábitos mais importantes da vida financeira adulta.</div>
+          </div>
+        </div>
+
+        <!-- Renda fixa como investimento -->
+        <div class="result-card">
+          <div class="result-card-title">Hora de falar em investimento</div>
+          <p style="font-size:14px;color:#374151;line-height:1.6;margin-bottom:14px">
+            Com a reserva de emergência formada, o dinheiro que continuar sendo poupado pode trabalhar com um objetivo diferente: crescer. É aqui que entram os instrumentos de renda fixa como ferramenta de investimento — não de segurança, mas de crescimento com previsibilidade.
+          </p>
+
+          <div class="invest-card">
+            <div class="invest-badge">Governo Federal</div>
+            <div class="invest-title">Tesouro Direto</div>
+            <div class="invest-desc">Título emitido pelo governo federal. O investimento mais seguro do Brasil. Pode ser aplicado a partir de R$ 30 e rende de acordo com a taxa Selic ou com índices de inflação.</div>
+          </div>
+
+          <div class="invest-card featured">
+            <div class="invest-badge featured">Governo Federal · Novidade</div>
+            <div class="invest-title">Tesouro Reserva</div>
+            <div class="invest-desc">Semelhante ao CDB, mas emitido diretamente pelo governo federal. <strong>Sem valor mínimo de aplicação</strong> — qualquer centavo já pode ser investido. Ideal para quem está começando do zero, como um adolescente com a poupança da mesada.</div>
+          </div>
+
+          <div class="invest-card">
+            <div class="invest-badge">Bancos privados</div>
+            <div class="invest-title">CDB</div>
+            <div class="invest-desc">Certificado de Depósito Bancário. O banco usa o dinheiro investido e paga juros em troca. Protegido pelo FGC até R$ 250 mil. Costuma render um percentual do CDI.</div>
+          </div>
+
+          <div class="box-blue" id="invest-box-text"></div>
+
+          <div class="alert-gold">
+            <strong>Como conversar sobre isso.</strong>
+            Não precisa ser uma aula formal. Use o extrato do seu próprio investimento como exemplo. Mostre os rendimentos. Pergunte: "Quer abrir o seu?" A experiência real vale mais do que qualquer explicação.
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloco exclusivo 16+ -->
+      <div id="block-16plus" style="display:none">
+        <div class="result-card">
+          <div class="result-card-title">Renda variável e proteção financeira</div>
+          <p style="font-size:14px;color:#374151;line-height:1.6;margin-bottom:14px">
+            Com 16 anos, o jovem já conhece a renda fixa. É hora de apresentar a renda variável — onde os retornos não são garantidos, mas o potencial de crescimento a longo prazo é significativamente maior.
+          </p>
+
+          <div class="invest-card">
+            <div class="invest-title">📈 Ações — um pedacinho de empresa</div>
+            <div class="invest-desc">Comprar uma ação é comprar uma fração de uma empresa real. Se a empresa cresce e lucra, o valor da ação tende a subir. O acionista é, literalmente, um sócio do negócio — com direito à parte dos lucros e às decisões da empresa.</div>
+          </div>
+
+          <div class="invest-card">
+            <div class="invest-title">💰 Dividendos — renda passiva</div>
+            <div class="invest-desc">Muitas empresas distribuem parte do lucro aos acionistas — isso se chama dividendo. O investidor recebe dinheiro periodicamente sem precisar vender nada. É uma das formas mais concretas de renda passiva: o dinheiro trabalhando enquanto você dorme.</div>
+          </div>
+
+          <div class="invest-card">
+            <div class="invest-title">🏢 Fundos Imobiliários (FIIs)</div>
+            <div class="invest-desc">É possível investir em imóveis sem comprar um apartamento. Os FIIs reúnem investidores para financiar shoppings, galpões e lajes comerciais. Os aluguéis são distribuídos mensalmente — proporcionalmente ao valor investido.</div>
+          </div>
+
+          <div class="box-blue">
+            Renda variável exige tempo e estudo. Quem começa aos 16 tem uma vantagem enorme: o tempo a seu favor. Investir pouco por muito tempo supera investir muito por pouco tempo.
+          </div>
+
+          <div class="trap-card">
+            <div class="trap-title">⚠️ Atenção — Armadilhas financeiras</div>
+            <div class="trap-intro">A internet expõe jovens a conteúdos que prometem enriquecimento fácil. Identificar essas armadilhas é parte essencial da educação financeira.</div>
+            <ul class="trap-list">
+              <li>
+                <span class="trap-icon">✖</span>
+                <span><strong>Casas de apostas</strong> — Não são investimentos — são entretenimento com probabilidade negativa. A casa sempre tem vantagem matemática. Jovens que apostam regularmente desenvolvem comportamentos compulsivos e perdem dinheiro de forma sistemática.</span>
+              </li>
+              <li>
+                <span class="trap-icon">✖</span>
+                <span><strong>Pirâmides financeiras</strong> — O retorno vem de novos entrantes, não de um negócio real. Quando o fluxo de novos participantes para, o sistema colapsa — e quem entrou por último perde tudo. São ilegais no Brasil e extremamente comuns em redes sociais.</span>
+              </li>
+              <li>
+                <span class="trap-icon">✖</span>
+                <span><strong>Promessas de alto retorno sem risco</strong> — Na renda fixa brasileira, o retorno seguro gira em torno da Selic. Qualquer promessa muito acima disso, com garantia de lucro, é sinal de fraude. Risco e retorno caminham juntos — não existe almoço grátis no mundo dos investimentos.</span>
+              </li>
+            </ul>
+            <div class="alert-red">
+              <strong>Como identificar uma fraude.</strong>
+              Pergunte sempre: onde está o lucro real? Se a resposta não for clara, não invista. Pesquise o nome da empresa na CVM antes de qualquer aporte. Desconfie de urgência, exclusividade e influenciadores que prometem resultados garantidos.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dica por faixa -->
+      <div class="tip-card" id="edu-tip-card"></div>
+
+      <!-- CTA -->
+      <div class="cta-block">
+        <div class="cta-label">Guia Completo</div>
+        <div class="cta-heading">Quer se preparar do jeito certo?</div>
+        <div class="cta-sub">O <strong>Guia da Mesada Inteligente</strong> cobre os conceitos essenciais, como se preparar antes de começar, os principais erros que os pais cometem — e como ajudar seu filho a organizar e planejar o próprio orçamento.</div>
+        <a href="https://paulorio.com.br/livro-digital-guia-da-mesada-inteligente/" target="_blank" rel="noopener" class="btn-cta">Quero o Guia da Mesada →</a>
+      </div>
+      <button class="btn-recalculate" onclick="recalculate()">↩ Recalcular</button>
+    </div>
+
+  </div><!-- /result -->
+</div><!-- /app -->
+
+<script>
+/* ===== ESTADO ===== */
+const state = {
+  age: null,
+  income: null,
+  freq: null,
+  email: '',
+  numChildren: null,
+  childrenAges: []
+};
+
+/* ===== CONFIGURAÇÕES ===== */
+const AGE_BASE = { '4-6': 0, '7-9': 20, '10-12': 32, '13-15': 50, '16+': 75 };
+const INCOME_MULT = { '1': 1.0, '2': 1.3, '3': 1.6, '4': 2.0 };
+const FREQ_MULT   = { '1': 1.0, '2': 1.2, '3': 1.5, '4': 1.8 };
+
+const SYMBOLIC_BADGE = {
+  '1': 'R$ 2 a R$ 5 por ocasião',
+  '2': 'R$ 3 a R$ 7 por ocasião',
+  '3': 'R$ 5 a R$ 10 por ocasião',
+  '4': 'R$ 5 a R$ 15 por ocasião'
+};
+
+const EDU_STAGE = {
+  '7-9':  'Início da mesada educativa',
+  '10-12':'Mesada educativa — fase de metas',
+  '13-15':'Mesada educativa — fase de autonomia',
+  '16+':  'Mesada educativa — fase de responsabilidade'
+};
+
+const EDU_WHAT = {
+  '7-9': {
+    text: 'A mesada educativa é o tipo mais conhecido de mesada: um valor entregue à criança de forma periódica — semanal ou mensal. Para os 7 a 9 anos, este é o momento de inaugurar essa prática. O objetivo é que a criança comece a gerenciar pequenas quantias por conta própria, vivencie as consequências das suas escolhas e descubra, na prática, que poupar abre caminho para conquistas maiores.',
+    highlight: 'O hábito de poupar se forma nessa faixa. Pequenas metas concretas — um brinquedo, um jogo, um livro — são os melhores professores.'
+  },
+  '10-12': {
+    text: 'Aos 10 a 12 anos, a mesada educativa ganha maturidade. A criança já entende a lógica do adiamento e consegue planejar com mais clareza. É a fase ideal para introduzir metas com prazo, registros simples de gastos e a separação consciente entre o que se gasta, o que se poupa e o que se doa.',
+    highlight: 'Um caderninho de controle ou planilha simples transforma a mesada num projeto. A autonomia financeira começa a ganhar estrutura.'
+  },
+  '13-15': {
+    text: 'Entre 13 e 15 anos, o adolescente está pronto para uma mesada com responsabilidades mais reais. O dinheiro pode cobrir transporte, lanches, lazer e pequenas compras pessoais. A gestão deixa de ser simbólica e começa a se aproximar da vida adulta.',
+    highlight: 'Inclua discussões sobre preço, comparação e valor percebido. É o momento certo para falar sobre dinheiro digital com responsabilidade.'
+  },
+  '16+': {
+    text: 'Com 16 anos ou mais, a mesada educativa pode funcionar como um orçamento pessoal real. O jovem já tem capacidade de planejar categorias de gasto, poupar com objetivos maiores e entender os primeiros conceitos de juros e investimento — com a segurança da rede familiar ainda presente.',
+    highlight: 'Essa é a ponte para a vida financeira adulta. Quanto mais real e estruturada for a mesada agora, mais preparado o jovem estará para o futuro.'
+  }
+};
+
+const INCOME_LABEL = {
+  '1': 'Até R$ 3.000',
+  '2': 'R$ 3.000–6.000',
+  '3': 'R$ 6.000–10.000',
+  '4': 'Acima de R$ 10.000'
+};
+
+const FREQ_LABEL = {
+  '1': 'Raramente saímos',
+  '2': '1x por semana',
+  '3': '2–3x por semana',
+  '4': 'Quase todo dia'
+};
+
+const EDU_TIP = {
+  '7-9':  'Poupar é um ato de paciência — e a paciência é o maior ativo que seu filho pode desenvolver.',
+  '10-12':'Incentive metas com prazo e um registro visual dos gastos. Converse com a criança sobre os objetivos da família e peça a ajuda dela para planejar as férias escolares. A participação nesses assuntos eleva a autoestima dela, além de fortalecer a conexão e a confiança entre pais e filhos.',
+  '13-15':'',
+  '16+':  ''
+};
+
+/* ===== NAVEGAÇÃO ===== */
+let currentStep = 1;
+
+function showStep(n) {
+  for (let i = 1; i <= 4; i++) {
+    const el = document.getElementById('step-' + i);
+    if (el) el.style.display = (i === n) ? 'block' : 'none';
+    const dot = document.getElementById('dot-' + i);
+    if (dot) dot.classList.toggle('active', i <= n);
+  }
+  document.getElementById('step-label').textContent = 'PASSO ' + n + ' DE 4';
+  currentStep = n;
+}
+
+/* Seleção simples (cards) */
+function setupSingleSelect(containerId, stateKey, nextBtnId) {
+  const container = document.getElementById(containerId);
+  container.querySelectorAll('.option-card').forEach(card => {
+    card.addEventListener('click', () => {
+      container.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      state[stateKey] = card.dataset.value;
+      document.getElementById(nextBtnId).classList.add('enabled');
+    });
+  });
+}
+
+/* ===== VALIDAÇÃO DE E-MAIL ===== */
+function isValidEmail(v) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
+}
+
+function setupLeadForm() {
+  const emailInput = document.getElementById('lead-email');
+  const nextBtn    = document.getElementById('next-4');
+  const errorEl   = document.getElementById('email-error');
+
+  emailInput.addEventListener('input', () => {
+    state.email = emailInput.value;
+    const valid = isValidEmail(state.email);
+    const hasValue = emailInput.value.length > 0;
+    emailInput.classList.toggle('error', hasValue && !valid);
+    emailInput.classList.toggle('valid', hasValue && valid);
+    errorEl.classList.toggle('visible', hasValue && !valid);
+    nextBtn.classList.toggle('enabled', valid);
+  });
+
+  /* Número de filhos — seleção simples */
+  document.getElementById('opts-numchildren').querySelectorAll('.num-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById('opts-numchildren').querySelectorAll('.num-btn')
+        .forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      state.numChildren = btn.dataset.value;
+    });
+  });
+
+  /* Faixas de idade — multi-seleção */
+  document.getElementById('opts-childages').querySelectorAll('.age-tag-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      btn.classList.toggle('selected');
+      const val = btn.dataset.value;
+      const idx = state.childrenAges.indexOf(val);
+      if (btn.classList.contains('selected')) {
+        if (idx === -1) state.childrenAges.push(val);
+      } else {
+        if (idx > -1) state.childrenAges.splice(idx, 1);
+      }
+    });
+  });
+}
+
+/* ===== ENVIO DO LEAD — SUPABASE ===== */
+async function submitLead() {
+  const SUPABASE_URL = 'https://awypiobhqqfyyavuojbf.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_jL3bzpA6zcFFfRaVi8yidQ_Mq6O9eSy';
+
+  const payload = {
+    email:         state.email,
+    filhos_qtd:    state.numChildren || null,
+    filhos_idades: state.childrenAges.length > 0 ? state.childrenAges : null,
+    faixa_renda:   INCOME_LABEL[state.income] || null,
+    frequencia:    FREQ_LABEL[state.freq] || null,
+    faixa_etaria:  state.age,
+    created_at:    new Date().toISOString()
+  };
+
+  try {
+    await fetch(`${SUPABASE_URL}/rest/v1/leads`, {
+      method: 'POST',
+      headers: {
+        'apikey':        SUPABASE_KEY,
+        'Authorization': `Bearer ${SUPABASE_KEY}`,
+        'Content-Type':  'application/json',
+        'Prefer':        'return=minimal'
+      },
+      body: JSON.stringify(payload)
+    });
+  } catch (e) {
+    console.error('Erro ao salvar lead:', e);
+  }
+}
+
+/* ===== BOTÕES DE NAVEGAÇÃO ===== */
+document.getElementById('next-1').addEventListener('click', () => { if (state.age) showStep(2); });
+document.getElementById('next-2').addEventListener('click', () => { if (state.income) showStep(3); });
+document.getElementById('next-3').addEventListener('click', () => { if (state.freq) showStep(4); });
+document.getElementById('next-4').addEventListener('click', () => {
+  if (!isValidEmail(state.email)) {
+    document.getElementById('lead-email').classList.add('error');
+    document.getElementById('email-error').classList.add('visible');
+    return;
+  }
+  submitLead(); /* fire-and-forget — não bloqueia a exibição do resultado */
+  showResult();
+});
+
+document.getElementById('back-2').addEventListener('click', () => showStep(1));
+document.getElementById('back-3').addEventListener('click', () => showStep(2));
+document.getElementById('back-4').addEventListener('click', () => showStep(3));
+
+/* ===== CÁLCULO ===== */
+function calculate() {
+  const base = AGE_BASE[state.age];
+  const mult_r = INCOME_MULT[state.income];
+  const mult_f = FREQ_MULT[state.freq];
+  const weekly = Math.round(base * mult_r * mult_f);
+  const monthly = Math.round(weekly * 4.33);
+  const spend = Math.round(weekly * 0.60);
+  const save  = Math.round(weekly * 0.30);
+  const give  = Math.max(1, Math.round(weekly * 0.10));
+  return { weekly, monthly, spend, save, give };
+}
+
+/* ===== ANIMAÇÃO CONTADOR ===== */
+function animateCount(el, target, duration) {
+  const ticks = 36;
+  const interval = duration / ticks;
+  let tick = 0;
+  el.textContent = '0';
+  const timer = setInterval(() => {
+    tick++;
+    const progress = tick / ticks;
+    const ease = 1 - Math.pow(1 - progress, 3);
+    el.textContent = Math.round(ease * target);
+    if (tick >= ticks) { clearInterval(timer); el.textContent = target; }
+  }, interval);
+}
+
+/* ===== ANIMAÇÃO BARRAS ===== */
+function animateBars(spend, save, give) {
+  const total = spend + save + give;
+  setTimeout(() => {
+    document.getElementById('bar-spend').style.width = (spend / total * 100) + '%';
+    document.getElementById('bar-save').style.width  = (save  / total * 100) + '%';
+    document.getElementById('bar-give').style.width  = (give  / total * 100) + '%';
+  }, 150);
+}
+
+/* ===== EXIBIR RESULTADO ===== */
+function showResult() {
+  document.getElementById('wizard').style.display = 'none';
+  document.getElementById('result').style.display = 'block';
+
+  if (state.age === '4-6') {
+    document.getElementById('result-symbolic').style.display = 'block';
+    document.getElementById('result-educative').style.display = 'none';
+    document.getElementById('symbolic-badge').textContent = SYMBOLIC_BADGE[state.income];
+    window.scrollTo(0, 0);
+    return;
+  }
+
+  document.getElementById('result-symbolic').style.display = 'none';
+  document.getElementById('result-educative').style.display = 'block';
+
+  const { weekly, monthly, spend, save, give } = calculate();
+
+  document.getElementById('edu-stage-badge').textContent = EDU_STAGE[state.age];
+  animateCount(document.getElementById('animated-value'), weekly, 900);
+  document.getElementById('monthly-equiv').textContent = 'equivale a R$ ' + monthly + ' por mês';
+
+  const wc = EDU_WHAT[state.age];
+  document.getElementById('edu-what-text').textContent = wc.text;
+  document.getElementById('edu-highlight-text').textContent = wc.highlight;
+
+  document.getElementById('dist-spend').textContent = 'R$ ' + spend;
+  document.getElementById('dist-save').textContent  = 'R$ ' + save;
+  document.getElementById('dist-give').textContent  = 'R$ ' + give;
+  animateBars(spend, save, give);
+
+  const b79 = document.getElementById('block-7-9');
+  if (state.age === '7-9') {
+    b79.style.display = 'block';
+    const twoMonths = save * 8;
+    document.getElementById('goal-tip-1').innerHTML =
+      '<strong>Escolha um objetivo alcançável em 1 a 2 meses</strong> — Com a poupança de 30% da semanada, seu filho guardará cerca de <strong>R$ ' + save + ' por semana</strong>. Em dois meses, isso equivale a aproximadamente <strong>R$ ' + twoMonths + '</strong>. Ajude-o a escolher um item concreto que caiba nesse valor. Objetivos muito distantes desmotivam; conquistas rápidas criam o hábito.';
+  } else {
+    b79.style.display = 'none';
+  }
+
+  const b1315 = document.getElementById('block-13-15');
+  if (state.age === '13-15') {
+    b1315.style.display = 'block';
+    document.getElementById('er-save-weekly').textContent = save;
+    document.getElementById('er-save-target').textContent = save * 8;
+    document.getElementById('invest-box-text').textContent =
+      'Taxa de juros é o "preço" do dinheiro no tempo. Quando o adolescente entende que guardar R$ ' + save + ' por semana pode render mais do que simplesmente acumular, ele começa a pensar como investidor.';
+  } else {
+    b1315.style.display = 'none';
+  }
+
+  document.getElementById('block-16plus').style.display = state.age === '16+' ? 'block' : 'none';
+
+  const tipCard = document.getElementById('edu-tip-card');
+  const tipText = EDU_TIP[state.age];
+  if (tipText) {
+    tipCard.textContent = tipText;
+    tipCard.style.display = 'block';
+  } else {
+    tipCard.style.display = 'none';
+  }
+
+  window.scrollTo(0, 0);
+}
+
+/* ===== RECALCULAR ===== */
+function recalculate() {
+  state.age = null;
+  state.income = null;
+  state.freq = null;
+  state.email = '';
+  state.numChildren = null;
+  state.childrenAges = [];
+
+  document.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('.btn-continue').forEach(b => b.classList.remove('enabled'));
+  document.querySelectorAll('.num-btn').forEach(b => b.classList.remove('selected'));
+  document.querySelectorAll('.age-tag-btn').forEach(b => b.classList.remove('selected'));
+
+  const emailInput = document.getElementById('lead-email');
+  emailInput.value = '';
+  emailInput.classList.remove('error');
+  document.getElementById('email-error').classList.remove('visible');
+
+  ['bar-spend','bar-save','bar-give'].forEach(id => {
+    document.getElementById(id).style.width = '0';
+  });
+
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('wizard').style.display = 'block';
+  showStep(1);
+  window.scrollTo(0, 0);
+}
+
+/* ===== INICIALIZAÇÃO ===== */
+setupSingleSelect('opts-age',    'age',    'next-1');
+setupSingleSelect('opts-income', 'income', 'next-2');
+setupSingleSelect('opts-freq',   'freq',   'next-3');
+setupLeadForm();
+
+showStep(1);
+</script>
+</body>
+</html>
